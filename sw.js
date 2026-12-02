@@ -1,4 +1,4 @@
-const CACHE = "bqd-aire-v36";
+const CACHE = "bqd-aire-v37";
 const PRECACHE = ["./manifest.webmanifest", "./favicon.svg"];
 
 self.addEventListener("install", (event) => {

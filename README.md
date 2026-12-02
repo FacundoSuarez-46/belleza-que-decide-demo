@@ -41,7 +41,7 @@ Tres puertas. La que se edita es Aire, en la raíz. `ritual/` no se toca.
 
 **Skincare** (`tocador.html`). El archivo no se renombra: Silvia pidió la palabra Skincare para la puerta. El carrusel de Favoritos y la vitrina muestran las 33 piezas, sin Velvet Scent. Piel, Maquillaje y Manos y cuerpo siguen teniendo sus 16 afiches en la categoría. El precio queda dentro del afiche. La ficha abre con `?pieza=`.
 
-**Novedades** (`novedades.html`). El Look de octubre, primavera 2026. Sigue vigente hasta que ella mande otro. No se inventa una nota.
+**Novedades** (`novedades.html`). El Look del mes en curso. El nombre del mes lo pone `sitio.js` (`BQD.mesActual`, hora de Uruguay). Las fotos se cambian a mano. No se inventa una nota.
 
 WhatsApp de todos los botones: `+598 99 365 404`. El mensaje ya dice qué quiere la persona.
 
@@ -65,7 +65,7 @@ WhatsApp de todos los botones: `+598 99 365 404`. El mensaje ya dice qué quiere
 - Las descripciones de las 33 piezas. Cuando haya texto, va en `ofertas.js` (`sirve`, `lineas`, `texto`). No inventar ingredientes ni beneficios. Velvet Scent sigue afuera.
 - Una foto de una sola persona en el facial. Hoy es la mesa de la rutina, `img/piel-mesa.jpg`.
 - El Look nuevo, cuando Silvia lo mande.
-- Navidad. El tema está en `ofertas.js` (`CAMPANA.navidad`) y `CAMPANA.activa` sigue en `habitual`. No se prende solo porque sea diciembre.
+- El 2 dic Lara publicó la edición visual de Navidad (`navidad.css`, `navidad.js`, `img/navidad/`). En enero se quitan esas dos líneas en las tres páginas. El recorrido de regalos de `ofertas.js` sigue apagado: `CAMPANA.activa` es `habitual`.
 - Subtítulos del video de Sumate.
 - Lo que ella dijo y todavía no entra en la página está en `CONTEXTO.md` del repo privado. No completarlo por cuenta propia.
 - La clave de la guía, solo en el servidor. Nunca en el JavaScript ni en un commit.
@@ -81,7 +81,7 @@ WhatsApp de todos los botones: `+598 99 365 404`. El mensaje ya dice qué quiere
 | `asistente.js` | El chat. Habla con el servidor, no con OpenAI directo. |
 | `motor.js` | La guía vieja, por palabras. El chat ya no la usa. No volver a presentarla como el modelo. |
 | `iconos.js` | Los trazos que ya están. No sumar un set nuevo. |
-| `sw.js` | Cache `bqd-aire-v36`. Si cambia el comportamiento offline, subir el número. |
+| `sw.js` | Cache `bqd-aire-v37`. Si cambia el comportamiento offline, subir el número. |
 | `img/` | Fotos y videos propios. |
 | `img/ofertas/` | Los 33 afiches. Velvet Scent no está. Al cambiar de mes, se cambia la foto y el nombre. |
 | `ritual/` | Copia congelada del 18 nov, para el link. No se edita. |

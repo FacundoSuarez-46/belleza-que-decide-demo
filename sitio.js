@@ -3,6 +3,40 @@
     return 'https://wa.me/59899365404?text=' + encodeURIComponent(texto);
   };
 
+  /* El Look se nombra con el mes en curso, en hora de Uruguay.
+     Sin JavaScript queda «del mes», que sirve siempre. */
+  window.BQD.mesActual = function(fecha){
+    var meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','setiembre','octubre','noviembre','diciembre'];
+    fecha = fecha || new Date();
+    var mes = fecha.getMonth();
+    var anio = fecha.getFullYear();
+    try {
+      var partes = new Intl.DateTimeFormat('en-US', {timeZone:'America/Montevideo', year:'numeric', month:'numeric'}).formatToParts(fecha);
+      partes.forEach(function(p){
+        if (p.type === 'month') mes = Number(p.value) - 1;
+        if (p.type === 'year') anio = Number(p.value);
+      });
+    } catch (err) {}
+    return {nombre: meses[mes], anio: anio};
+  };
+
+  (function mesDelLook(){
+    var marcas = document.querySelectorAll('[data-mes]');
+    if (!marcas.length) return;
+    var hoy = window.BQD.mesActual();
+    var de = 'de ' + hoy.nombre;
+    Array.prototype.forEach.call(marcas, function(el){
+      var tipo = el.getAttribute('data-mes');
+      if (tipo === 'de') el.textContent = de;
+      if (tipo === 'fecha') el.textContent = hoy.nombre.charAt(0).toUpperCase() + hoy.nombre.slice(1) + ' ' + hoy.anio + '. ';
+      if (tipo === 'pedido') el.href = window.BQD.wa('Hola Silvia, quiero pedir el Look ' + de + '.');
+    });
+    var galeria = document.querySelector('.look .revista');
+    if (galeria) galeria.setAttribute('aria-label', 'Imágenes del Look ' + de);
+    var meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute('content', meta.getAttribute('content').replace('Look del mes', 'Look ' + de));
+  })();
+
   (function(){
     document.documentElement.classList.add('js');
     document.querySelectorAll('details').forEach(function(det){
