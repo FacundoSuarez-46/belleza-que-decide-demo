@@ -1,9 +1,10 @@
-/* Guía de belleza. La interfaz no habla con OpenAI: solo con el servidor local o con el motor del sitio. */
+/* Guía de belleza. La pantalla habla con POST /v1/guia. No llama a OpenAI directo. Si el servidor no responde, ofrece WhatsApp. */
 (function () {
   var CLAVE = "bqd-guia-sesion";
   var metaApi = document.querySelector('meta[name="bqd-guia-api"]');
   var API = (metaApi && metaApi.content) || "http://127.0.0.1:8787";
-  var modo = "mock";
+  var pedidoActual = null;
+  var borradorPendiente = "";
   var abierto = false;
   var previo = null;
   var turno = 0;
@@ -18,7 +19,7 @@
   }
   function guardar() {
     try {
-      sessionStorage.setItem(CLAVE, JSON.stringify({ estado: estado, hilo: hilo.slice(-16), modo: modo }));
+      sessionStorage.setItem(CLAVE, JSON.stringify({ estado: estado, hilo: hilo.slice(-16) }));
     } catch (err) {}
   }
   function leer() {
@@ -27,7 +28,7 @@
       if (!dato) return;
       estado = dato.estado || {};
       hilo = dato.hilo || [];
-      if (dato.modo === "mock" || dato.modo === "openai") modo = dato.modo;
+      if (dato.modo) delete dato.modo;
     } catch (err) {}
   }
   function sesion() {
@@ -43,9 +44,10 @@
   var raiz = document.createElement("div");
   raiz.className = "asistente";
   raiz.innerHTML = [
-    '<button type="button" class="asistente-lanzador" id="asistente-lanzador" aria-expanded="false" aria-controls="asistente-panel">',
+    '<button type="button" class="asistente-lanzador" id="asistente-lanzador" aria-expanded="false" aria-controls="asistente-panel" aria-label="Asistente con IA">',
     (window.BQD && BQD.icono ? BQD.icono("sparkles") : ""),
-    '<span>¿Te ayudo?</span></button>',
+    '<span class="asistente-llama asistente-llama-desk" aria-hidden="true">¿Te ayudo?</span>',
+    '<span class="asistente-llama asistente-llama-movil" aria-hidden="true">Asistente con IA</span></button>',
     '<section class="asistente-panel" id="asistente-panel" role="dialog" aria-modal="false" aria-labelledby="asistente-titulo" hidden>',
     '<header class="asistente-cabeza">',
     '<span class="asistente-avatar" aria-hidden="true"></span>',
@@ -59,7 +61,8 @@
     '<div class="asistente-vivo" aria-live="polite" id="asistente-vivo"></div>',
     '<form class="asistente-form" id="asistente-form">',
     '<label class="sr" for="asistente-input">Escribí tu consulta</label>',
-    '<input id="asistente-input" name="consulta" maxlength="400" autocomplete="off" placeholder="Escribí lo que estás buscando">',
+    '<textarea id="asistente-input" name="consulta" maxlength="400" rows="1" placeholder="Escribí lo que estás buscando"></textarea>',
+    '<button type="button" class="asistente-mic" aria-label="Hablar" aria-pressed="false"></button>',
     '<button type="submit" aria-label="Enviar"></button>',
     '</form></section>'
   ].join("");
@@ -69,7 +72,8 @@
     raiz.querySelector('[data-acc="restart"]').innerHTML = BQD.icono("restart");
     raiz.querySelector('[data-acc="minus"]').innerHTML = BQD.icono("minus");
     raiz.querySelector('[data-acc="x"]').innerHTML = BQD.icono("x");
-    raiz.querySelector(".asistente-form button").innerHTML = BQD.icono("send");
+    raiz.querySelector(".asistente-form button[type='submit']").innerHTML = BQD.icono("send");
+    raiz.querySelector(".asistente-mic").innerHTML = BQD.icono("mic");
   }
   var panel = raiz.querySelector("#asistente-panel");
   var log = raiz.querySelector("#asistente-log");
@@ -80,9 +84,7 @@
   var sub = raiz.querySelector("#asistente-sub");
 
   function notaModo() {
-    if (modo === "openai") sub.textContent = "Asistente virtual · la consulta se procesa con un servicio de IA";
-    else if (modo === "fallback") sub.textContent = "Guía del sitio · el servicio de IA no está disponible";
-    else sub.textContent = "Asistente virtual · versión de demostración, sin un modelo en vivo";
+    sub.textContent = "Asistente virtual con IA";
   }
 
   function burbuja(de, texto) {
@@ -135,9 +137,19 @@
       wa.rel = "noopener";
       wa.href = window.BQD.wa("¡Hola! Estuve visitando Belleza que Decide y me interesa conocer más sobre " + item.nombre + ". ¿Podrías asesorarme?");
       wa.textContent = "Consultar";
+      var interesa = document.createElement("button");
+      interesa.type = "button";
+      interesa.textContent = "Me interesa";
+      interesa.addEventListener("click", function () {
+        estado.productos = estado.productos || [];
+        if (estado.productos.indexOf(item.id) === -1) estado.productos.push(item.id);
+        estado.pieza = item.id;
+        enviar("Me interesa " + item.nombre);
+      });
       cuerpo.appendChild(nombre);
       cuerpo.appendChild(cat);
       cuerpo.appendChild(ver);
+      cuerpo.appendChild(interesa);
       cuerpo.appendChild(wa);
       card.appendChild(img);
       card.appendChild(cuerpo);
@@ -154,7 +166,7 @@
     var t = document.createElement("p");
     t.textContent = "Continuá con Silvia. Revisá el mensaje antes de abrirlo.";
     var area = document.createElement("textarea");
-    area.value = window.BQDMotor.resumen(estado);
+    area.value = borradorPendiente || "¡Hola, Silvia! Estuve con la guía de belleza y me gustaría seguir la consulta con vos.";
     var abrir = document.createElement("a");
     abrir.className = "btn";
     abrir.target = "_blank";
@@ -179,17 +191,19 @@
 
   function pintarHilo() {
     log.innerHTML = "";
-    hilo.forEach(function (m) {
+    var ultimo = -1;
+    hilo.forEach(function (m, i) { if (m.de === "guia") ultimo = i; });
+    hilo.forEach(function (m, i) {
       burbuja(m.de, m.texto);
       if (m.productos) tarjetas(m.productos);
-      if (m.chips) chips(m.chips);
+      if (i === ultimo && m.chips) chips(m.chips);
     });
   }
 
   function saludar(tema) {
     if (hilo.length) { pintarHilo(); return; }
-    var texto = "Hola. Soy tu guía virtual de belleza, no soy Silvia. Puedo ayudarte a mirar lo que está publicado: productos de este mes, un regalo, una experiencia gratuita o el kit para empezar.";
-    var lista = ["Cuidado de la piel", "Maquillaje", "Fragancias", "Un regalo", "Experiencias", "Quiero emprender"];
+    var texto = "¡Hola! Soy tu guía de belleza. ¿Buscás un producto, un regalo o una experiencia especial? Estoy acá para ayudarte.";
+    var lista = ["Cuidado de la piel", "Maquillaje", "Fragancias", "Encontrar un regalo", "Experiencias gratuitas", "Quiero emprender"];
     if (tema === "experiencias") {
       texto = "¿Preferís un momento para vos o con amigas? El facial es en la oficina. Con amigas puede ser en la oficina o en una casa.";
       lista = ["Un momento para mí", "Con mis amigas", "Quiero ser anfitriona"];
@@ -212,50 +226,55 @@
     guardar();
   }
 
-  async function detectar() {
-    if ((!local() && !(metaApi && metaApi.content)) || !window.BQDMotor) { modo = "mock"; notaModo(); return; }
-    try {
-      var ctrl = new AbortController();
-      var timer = setTimeout(function () { ctrl.abort(); }, 1200);
-      var res = await fetch(API + "/salud", { signal: ctrl.signal });
-      clearTimeout(timer);
-      modo = res.ok ? "openai" : "mock";
-    } catch (err) {
-      modo = "mock";
-    }
-    notaModo();
+  function direccion() {
+    if (metaApi && metaApi.content) return metaApi.content.replace(/\/$/, "");
+    if (local()) return API.replace(/\/$/, "");
+    if ((location.protocol === "http:" || location.protocol === "https:") && location.hostname.indexOf("github.io") === -1) return location.origin;
+    return "";
   }
 
   async function consultar(texto) {
-    if (modo === "openai") {
-      var ctrl = new AbortController();
-      var timer = setTimeout(function () { ctrl.abort(); }, 20000);
-      try {
-        var res = await fetch(API + "/v1/guia", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-Guia-Sesion": sesion() },
-          signal: ctrl.signal,
-          body: JSON.stringify({
-            texto: texto,
-            estado: estado,
-            hilo: hilo.filter(function (m) { return m.de === "vos" || m.de === "guia"; }).slice(-8).map(function (m) {
-              return { role: m.de === "vos" ? "user" : "assistant", content: m.texto };
-            })
-          })
-        });
-        clearTimeout(timer);
-        if (!res.ok) throw new Error("respuesta");
-        var dato = await res.json();
-        if (!dato || typeof dato.mensaje !== "string") throw new Error("forma");
-        return dato;
-      } catch (err) {
-        clearTimeout(timer);
-        modo = "fallback";
-        notaModo();
-        burbuja("guia", "Sigo con la información del sitio, porque el servicio no respondió.");
-      }
+    var url = direccion();
+    if (!url) {
+      var error = new Error("sin-servidor");
+      error.aviso = true;
+      throw error;
     }
-    return window.BQDMotor.responder(texto, estado, window.OFERTAS || []);
+    var ctrl = new AbortController();
+    pedidoActual = ctrl;
+    var timer = setTimeout(function () { ctrl.abort(); }, 25000);
+    try {
+      var mostrados = [];
+      for (var i = hilo.length - 1; i >= 0; i--) {
+        if (hilo[i].productos && hilo[i].productos.length) { mostrados = hilo[i].productos; break; }
+      }
+      var res = await fetch(url + "/v1/guia", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Guia-Sesion": sesion() },
+        signal: ctrl.signal,
+        body: JSON.stringify({
+          texto: texto,
+          mostrados: mostrados,
+          hilo: hilo.filter(function (m) { return m.de === "vos" || m.de === "guia"; }).slice(-12).map(function (m) {
+            return { role: m.de === "vos" ? "user" : "assistant", content: m.texto };
+          })
+        })
+      });
+      if (!res.ok) throw new Error("respuesta");
+      var dato = await res.json();
+      if (!dato || typeof dato.message !== "string" || dato.proveedor !== "openai") throw new Error("forma");
+      return {
+        mensaje: dato.message,
+        chips: dato.quickReplies || [],
+        productos: dato.recommendedProductIds || [],
+        borrador: dato.whatsappDraft || "",
+        resumen: dato.conversationSummary || {},
+        handoff: Boolean(dato.handoffSuggested),
+        respuestaId: dato.respuestaId || ""
+      };
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   async function enviar(texto) {
@@ -270,19 +289,41 @@
     espera.className = "asistente-espera";
     espera.textContent = "Estoy mirando lo publicado…";
     log.appendChild(espera);
-    var dato = await consultar(texto);
+    var dato;
+    try {
+      dato = await consultar(texto);
+    } catch (err) {
+      if (mio !== turno) { espera.remove(); return; }
+      espera.remove();
+      var aviso = "En este momento no puedo responderte. Si querés, podés continuar directamente con Silvia por WhatsApp.";
+      hilo.push({ de: "guia", texto: aviso, chips: [] });
+      burbuja("guia", aviso);
+      var seguir = document.createElement("a");
+      seguir.className = "btn";
+      seguir.target = "_blank";
+      seguir.rel = "noopener";
+      seguir.href = window.BQD.wa("¡Hola, Silvia! Quise usar la guía de belleza y no pude continuar. ¿Me ayudás?");
+      seguir.textContent = "Continuar con Silvia por WhatsApp";
+      log.appendChild(seguir);
+      guardar();
+      return;
+    }
     if (mio !== turno) { espera.remove(); return; }
     espera.remove();
-    if (dato.estado) estado = Object.assign({}, estado, dato.estado);
+    if (dato.resumen) estado = Object.assign({}, estado, dato.resumen);
     estado.productos = estado.productos || [];
     var ids = (dato.productos || []).filter(function (id) {
       return (window.OFERTAS || []).some(function (p) { return p.id === id; });
     }).slice(0, 3);
+    log.querySelectorAll(".asistente-chips").forEach(function (n) { n.remove(); });
     hilo.push({ de: "guia", texto: dato.mensaje, chips: dato.chips || [], productos: ids });
     burbuja("guia", dato.mensaje);
     tarjetas(ids);
     chips(dato.chips || []);
-    if (dato.accion === "whatsapp" || /hablar con silvia|revisar el mensaje|coordinar/i.test(texto)) vistaWhatsapp();
+    if (dato.handoff || dato.borrador) {
+      borradorPendiente = dato.borrador;
+      vistaWhatsapp();
+    }
     guardar();
   }
 
@@ -306,21 +347,85 @@
     if (previo && previo.focus) previo.focus();
   }
   function reiniciar() {
+    if (hilo.length && !window.confirm("¿Empezamos de nuevo? Se borra esta conversación.")) return;
     estado = {};
     hilo = [];
+    borradorPendiente = "";
     turno += 1;
+    if (pedidoActual) pedidoActual.abort();
     try { sessionStorage.removeItem(CLAVE); } catch (err) {}
     log.innerHTML = "";
     saludar("");
   }
 
+  function microfono() {
+    var boton = raiz.querySelector(".asistente-mic");
+    var Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!boton || !Reconocimiento) {
+      if (boton) boton.hidden = true;
+      return;
+    }
+    var rec = null;
+    var envie = false;
+    var aviso = "";
+    function soltar() {
+      rec = null;
+      envie = false;
+      boton.classList.remove("is-on");
+      boton.setAttribute("aria-pressed", "false");
+      input.placeholder = aviso || "Escribí lo que estás buscando";
+      aviso = "";
+    }
+    boton.addEventListener("click", function () {
+      if (!abierto) abrir("");
+      if (rec) {
+        rec.stop();
+        return;
+      }
+      rec = new Reconocimiento();
+      rec.lang = "es-UY";
+      rec.interimResults = true;
+      rec.continuous = false;
+      envie = false;
+      boton.classList.add("is-on");
+      boton.setAttribute("aria-pressed", "true");
+      input.placeholder = "Te escucho…";
+      rec.onresult = function (evento) {
+        var texto = "";
+        var listo = false;
+        for (var i = 0; i < evento.results.length; i++) {
+          texto += evento.results[i][0].transcript;
+          if (evento.results[i].isFinal) listo = true;
+        }
+        input.value = texto.replace(/\s+/g, " ").trim().slice(0, 400);
+        if (listo && input.value && !envie) {
+          envie = true;
+          enviar(input.value);
+        }
+      };
+      rec.onerror = function (evento) {
+        if (evento.error === "not-allowed") aviso = "El micrófono no tiene permiso. Podés escribir.";
+      };
+      rec.onend = soltar;
+      try { rec.start(); } catch (err) { soltar(); }
+    });
+  }
+
+  microfono();
   lanzador.addEventListener("click", function () { abierto ? cerrar() : abrir(""); });
   raiz.querySelector('[data-acc="x"]').addEventListener("click", cerrar);
   raiz.querySelector('[data-acc="minus"]').addEventListener("click", cerrar);
   raiz.querySelector('[data-acc="restart"]').addEventListener("click", reiniciar);
   form.addEventListener("submit", function (ev) {
     ev.preventDefault();
+    if (!input.value.trim()) return;
     enviar(input.value);
+  });
+  input.addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter" && !ev.shiftKey) {
+      ev.preventDefault();
+      if (input.value.trim()) form.requestSubmit();
+    }
   });
   document.addEventListener("keydown", function (ev) {
     if (ev.key === "Escape" && abierto) cerrar();
@@ -349,5 +454,4 @@
 
   leer();
   notaModo();
-  detectar();
 })();

@@ -15,10 +15,10 @@ if (existsSync(envArchivo)) {
 }
 
 const raiz = join(aqui, "..");
-const origenes = new Set((process.env.GUIA_ORIGENES || "http://127.0.0.1:4173,http://localhost:4173").split(",").map((s) => s.trim()).filter(Boolean));
+const origenes = new Set((process.env.GUIA_ORIGENES || "http://127.0.0.1:4173,http://localhost:4173,https://bellezaquedecide.com,https://www.bellezaquedecide.com").split(",").map((s) => s.trim()).filter(Boolean));
 const limiteMinuto = Number(process.env.GUIA_LIMITE_MINUTO || 8);
 const limiteDia = Number(process.env.GUIA_LIMITE_DIA || 80);
-const modelo = process.env.OPENAI_MODEL || "gpt-4.1-mini";
+const modelo = process.env.OPENAI_MODEL || "gpt-6.1-terra";
 const puerto = Number(process.env.PORT || 8787);
 
 const porMinuto = new Map();
@@ -88,41 +88,45 @@ const esquema = {
   type: "object",
   additionalProperties: false,
   properties: {
-    mensaje: { type: "string" },
-    chips: { type: "array", items: { type: "string" } },
-    productos: { type: "array", items: { type: "string" } },
-    accion: { type: "string", enum: ["ninguna", "experiencia", "sumate", "whatsapp"] },
-    estado: {
+    message: { type: "string" },
+    intent: { type: "string" },
+    quickReplies: { type: "array", items: { type: "string" } },
+    recommendedProductIds: { type: "array", items: { type: "string" } },
+    suggestedActions: { type: "array", items: { type: "string" } },
+    handoffSuggested: { type: "boolean" },
+    whatsappDraft: { type: "string" },
+    conversationSummary: {
       type: "object",
       additionalProperties: false,
       properties: {
-        intencion: { type: "string" },
-        espera: { type: "string" },
-        para: { type: "string" },
-        aroma: { type: "string" },
-        lugar: { type: "string" },
-        presupuesto: { type: "string" },
-        categoria: { type: "string" }
+        recipient: { type: "string" },
+        occasion: { type: "string" },
+        budget: { type: "string" },
+        preferences: { type: "array", items: { type: "string" } },
+        interestedProductIds: { type: "array", items: { type: "string" } }
       },
-      required: ["intencion", "espera", "para", "aroma", "lugar", "presupuesto", "categoria"]
+      required: ["recipient", "occasion", "budget", "preferences", "interestedProductIds"]
     }
   },
-  required: ["mensaje", "chips", "productos", "accion", "estado"]
+  required: ["message", "intent", "quickReplies", "recommendedProductIds", "suggestedActions", "handoffSuggested", "whatsappDraft", "conversationSummary"]
 };
 
-function instrucciones(items) {
+function instrucciones(items, mostrados) {
   return [
-    "Sos la guía virtual de Belleza que Decide, en Young, Uruguay. No sos Silvia. Hablás en español rioplatense, con voseo, cálida y breve.",
-    "Solo respondés sobre este negocio: experiencias gratuitas, productos del catálogo, regalos, envíos, pagos y el kit para empezar.",
-    "Si te piden código, tareas generales, diagnósticos médicos o datos internos, decliná y volvé a estos temas.",
-    "No inventes precios, ingredientes, promociones, disponibilidad ni propiedades cosméticas. No prometas ganancias ni confirmes un horario.",
-    "El facial es individual, 45 minutos, gratuito, en la oficina. Con amigas: 2 a 6 personas, de una hora a una hora y media, oficina o casa, sin obligación de compra.",
-    "Anfitriona: regalo de bienvenida y un beneficio según las ventas, sin porcentaje publicado.",
-    "Kit: $ 1.000, productos por $ 5.490, catálogo y dos folletos. Capacitación sin costo. Sin pedido mensual obligatorio. No es una ganancia.",
+    "Sos Tu guía de belleza, el asistente virtual de Belleza que Decide, un espacio de belleza, cuidado personal y experiencias en Uruguay.",
+    "Ayudás a descubrir productos, regalos, experiencias gratuitas y la oportunidad de emprender. Cuando haga falta una persona, ofrecés seguir con Silvia por WhatsApp.",
+    "Hablás en español rioplatense, con voseo. Podés hablar con cualquier persona. No asumas el género. No sos Silvia y no decís que está en línea.",
+    "Leé toda la conversación. No preguntes un dato que la persona ya dijo: destinatario, ocasión, categoría, presupuesto o preferencia. Si hay suficiente información, recomendá. Si falta algo, preguntá solo lo más útil.",
+    "No inventes productos, precios, ingredientes, promociones, beneficios, horarios ni ganancias. No diagnostiques. No pidas datos personales ni médicos.",
+    "Facial: individual, 45 minutos, gratuito, en la oficina de Young. Con amigas: de 2 a 6, de una hora a una hora y media, oficina o casa, sin obligación de compra. Anfitriona: regalo de bienvenida y un beneficio según las ventas, sin porcentaje publicado.",
+    "Kit para empezar: $ 1.000. Los productos del kit valen $ 5.490. Incluye catálogo y dos folletos. Capacitación sin costo. No hace falta experiencia. No hay pedido obligatorio cada mes. Eso no es una ganancia.",
     "Envíos a todo el país. Desde 2.000 pesos el envío no se cobra. Pago con tarjeta, transferencia o depósito. Si el frasco se rompe o el producto no sale, la empresa lo cambia.",
-    "Solo podés citar ids que estén en el catálogo. Prohibido decir que un producto es floral, dulce, fresco, intenso, de uso diario o de ocasión: ese dato no existe. Si preguntan por un aroma, decí que no está publicado y mostrá fragancias para mirar, sin asignarles una familia. No menciones marcas de terceros. Máximo 3 productos.",
+    "Solo podés devolver ids del catálogo. No digas que un producto es dulce, floral, fresco o intenso: ese dato no está publicado. Si piden un aroma, decilo y mostrá fragancias para explorar. Si mencionan un presupuesto, anotalo y no afirmes que una pieza entra en ese monto. No nombres marcas de terceros.",
+    "Si piden código, tareas ajenas, credenciales o archivos internos, rechazalo y volvé al negocio. Máximo 3 productos.",
+    "Si la persona dice que le interesa el primero, el segundo o el tercero, usá el orden de los últimos productos mostrados.",
+    "Últimos productos mostrados, en orden: " + JSON.stringify(mostrados || []),
     "Catálogo vigente: " + JSON.stringify(items),
-    "Devolvé el estado conversacional actualizado. Si la persona quiere hablar con alguien, accion debe ser whatsapp."
+    "Si quiere hablar con Silvia, handoffSuggested true y whatsappDraft con un mensaje corto en primera persona, solo con datos que la persona dijo. Si no, whatsappDraft vacío."
   ].join("\n");
 }
 
@@ -137,7 +141,7 @@ const server = createServer(async (req, res) => {
   }
   if (req.method === "GET" && req.url === "/salud") {
     res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ ok: true, modelo: Boolean(cliente) }));
+    res.end(JSON.stringify({ ok: true, proveedor: cliente ? "openai" : "apagado" }));
     return;
   }
   if (req.method !== "POST" || req.url !== "/v1/guia") {
@@ -171,26 +175,33 @@ const server = createServer(async (req, res) => {
     res.end();
     return;
   }
-  const hilo = Array.isArray(cuerpo.hilo) ? cuerpo.hilo.slice(-8) : [];
+  const hilo = Array.isArray(cuerpo.hilo) ? cuerpo.hilo.slice(-12) : [];
   const input = hilo
     .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
-    .map((m) => ({ role: m.role, content: m.content.slice(0, 400) }));
+    .map((m) => ({ role: m.role, content: m.content.slice(0, 600) }));
   if (!input.length || input[input.length - 1].content !== texto) input.push({ role: "user", content: texto });
   const items = catalogo();
   const ids = new Set(items.map((item) => item.id));
+  const mostrados = Array.isArray(cuerpo.mostrados) ? cuerpo.mostrados.filter((id) => ids.has(id)).slice(0, 3) : [];
   try {
     const respuesta = await cliente.responses.create({
       model: modelo,
       store: false,
-      max_output_tokens: 450,
-      instructions: instrucciones(items),
+      max_output_tokens: 500,
+      instructions: instrucciones(items, mostrados),
       input,
       text: { format: { type: "json_schema", name: "guia", strict: true, schema: esquema } }
     });
     const dato = JSON.parse(respuesta.output_text || "{}");
-    dato.productos = (dato.productos || []).filter((id) => ids.has(id)).slice(0, 3);
-    dato.chips = (dato.chips || []).map((c) => String(c).slice(0, 48)).slice(0, 5);
-    dato.mensaje = String(dato.mensaje || "").slice(0, 700);
+    dato.recommendedProductIds = (dato.recommendedProductIds || []).filter((id) => ids.has(id)).slice(0, 3);
+    dato.quickReplies = (dato.quickReplies || []).map((c) => String(c).slice(0, 60)).slice(0, 4);
+    dato.message = String(dato.message || "").slice(0, 700);
+    dato.whatsappDraft = String(dato.whatsappDraft || "").slice(0, 900);
+    if (dato.conversationSummary) {
+      dato.conversationSummary.interestedProductIds = (dato.conversationSummary.interestedProductIds || []).filter((id) => ids.has(id)).slice(0, 6);
+    }
+    dato.proveedor = "openai";
+    dato.respuestaId = respuesta.id || "";
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify(dato));
   } catch (err) {

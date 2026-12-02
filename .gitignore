@@ -5,3 +5,4 @@ servidor/.env
 servidor/node_modules
 KEYS.md
 keys.md
+qa-phase*/

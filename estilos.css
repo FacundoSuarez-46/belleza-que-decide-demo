@@ -442,8 +442,8 @@
   }
   .tabbar a[aria-current="true"]{color:var(--fuerte);font-weight:600}
   .tabbar a[aria-current="true"]::before{transform:scaleX(1)}
-  .tabbar a.wa{flex-direction:column;gap:.25rem;color:var(--fuerte);font-weight:600;font-size:.625rem;letter-spacing:.1em}
-  .tabbar a.wa svg{width:22px;height:22px;fill:var(--rosa);flex:none}
+  .tabbar a.wa{flex-direction:row;gap:.3rem;color:var(--accion);font-weight:600;font-size:.6875rem;letter-spacing:.04em}
+  .tabbar a.wa svg{width:15px;height:15px;fill:var(--accion);flex:none}
 
   html.js .reveal{transform:translateY(16px)}
   html.js .reveal.is-in{transform:none;transition:transform .7s ease}
@@ -1098,11 +1098,6 @@
 
   .tabbar a[aria-current="page"]{color:var(--fuerte);font-weight:600}
   .tabbar a[aria-current="page"]::before{transform:scaleX(1)}
-  .tabbar a.wa{
-    margin:.55rem .35rem;height:auto;align-self:center;
-    background:var(--accion);color:#fff;font-weight:600;
-  }
-  .tabbar a.wa svg{fill:#fff}
   .tabbar a.wa::before{display:none}
 
   @media (min-width:700px){
@@ -1364,19 +1359,37 @@
   .asistente-wa{display:flex;flex-direction:column;align-items:flex-start;gap:.45rem;background:#fff;padding:.75rem;border-radius:8px}
   .asistente-wa textarea{width:100%;min-height:7rem;border:1px solid rgba(138,67,89,.3);border-radius:8px;padding:.6rem;font:400 .85rem/1.4 var(--sans);color:var(--fuerte);background:var(--fondo)}
   .asistente-form{display:flex;gap:.4rem;padding:.65rem;background:#fff;border-top:1px solid var(--rosa-palido)}
-  .asistente-form input{flex:1;min-width:0;min-height:44px;border:1px solid rgba(138,67,89,.28);border-radius:8px;padding:0 .7rem;font:400 .9rem/1 var(--sans);color:var(--fuerte);background:var(--fondo)}
-  .asistente-form button{width:44px;height:44px;border:0;border-radius:8px;background:var(--accion);color:#fff;display:grid;place-items:center;cursor:pointer}
+  .asistente-form textarea{flex:1;min-width:0;min-height:44px;max-height:7rem;resize:none;border:1px solid rgba(138,67,89,.22);border-radius:8px;padding:.6rem .7rem;font:400 .9rem/1.4 var(--sans);color:var(--fuerte);background:var(--fondo)}
+  .asistente-form textarea:focus{outline:2px solid var(--accion);outline-offset:1px}
+  .asistente-form button{width:44px;height:44px;border:0;border-radius:8px;background:var(--accion);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+  .asistente-form .asistente-mic{background:transparent;color:var(--accion);border:1px solid rgba(138,67,89,.35)}
+  .asistente-form .asistente-mic.is-on{background:var(--accion);color:#fff;border-color:var(--accion)}
+  .asistente-form .asistente-mic[hidden]{display:none}
   .asistente-form svg{width:18px;height:18px}
+  .asistente-llama-movil{display:none}
   @media (min-width:900px){
     .asistente-lanzador{right:1.5rem;bottom:1.5rem}
-    .asistente-lanzador span{display:inline}
+    .asistente-llama-desk{display:inline}
     .asistente-panel{right:1.5rem;bottom:5.2rem;width:26rem;height:36rem}
   }
+  @keyframes asistente-abre{
+    0%,42%{max-width:0;opacity:0;margin-right:0}
+    52%,88%{max-width:11.5rem;opacity:1;margin-right:.4rem}
+    100%{max-width:0;opacity:0;margin-right:0}
+  }
   @media (max-width:899px){
-    .asistente-lanzador span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-    .asistente-lanzador{width:48px;padding:0;justify-content:center}
+    .asistente-lanzador{flex-direction:row-reverse;width:auto;min-width:48px;height:48px;padding:0 15px;gap:0;justify-content:center}
+    .asistente-llama-desk{display:none}
+    .asistente-llama-movil{
+      display:inline-block;overflow:hidden;white-space:nowrap;max-width:0;opacity:0;
+      animation:asistente-abre 4s ease-in-out infinite;
+    }
+    body.asistente-abierto .asistente-llama-movil{animation:none;max-width:0;opacity:0;margin-right:0}
     body.asistente-abierto .asistente-panel{inset:0;width:auto;height:auto;bottom:0;right:0;border-radius:0;padding-bottom:env(safe-area-inset-bottom)}
   }
+  @media (max-width:899px) and (prefers-reduced-motion:reduce){
+    .asistente-llama-movil{animation:none;max-width:11.5rem;opacity:1;margin-right:.4rem}
+  }
   @media (prefers-reduced-motion:reduce){
-    .asistente-panel,.asistente-msg{animation:none}
+    .asistente-panel,.asistente-msg,.asistente-mic.is-on{animation:none}
   }
