@@ -140,46 +140,40 @@
       }
     })();
 
-    var escena = { heroVisto: false, heroPausa: false, sumateActivo: false };
+    var escena = { heroVisto: false };
 
     (function heroFilm(){
       var photo = document.querySelector('.photo');
       var film = document.querySelector('.hero-film');
-      var boton = document.getElementById('hero-pausa');
       if (!photo || !film) return;
-      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (reduce) {
-        if (boton) boton.hidden = true;
-        return;
-      }
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
+      film.muted = true;
       film.setAttribute('webkit-playsinline', '');
       function play(){
-        if (escena.heroPausa || escena.sumateActivo || document.hidden || !escena.heroVisto) return;
+        if (document.hidden || !escena.heroVisto || !film.paused) return;
         var p = film.play();
         if (p && p.catch) p.catch(function(){});
       }
       function load(){
-        var src = './img/hero-16x9.mp4?v=16';
+        var src = './img/hero-navidad-16x9.mp4?v=1';
         if (film.getAttribute('data-src') === src) return;
         film.setAttribute('data-src', src);
         film.src = src;
         film.load();
       }
-      function etiqueta(){
-        if (!boton) return;
-        var pausado = film.paused || escena.heroPausa;
-        boton.classList.toggle('is-off', pausado);
-        boton.setAttribute('aria-label', pausado ? 'Reproducir el video' : 'Pausar el video');
-        boton.setAttribute('aria-pressed', pausado ? 'false' : 'true');
+
+      film.addEventListener('playing', function(){ photo.classList.add('is-live'); });
+
+      /* El final no coincide con el principio: antes de repetir se funde con la foto fija,
+         que es el primer cuadro del video. */
+      function fundir(){
+        if (film.duration) photo.classList.toggle('is-fin', film.duration - film.currentTime < 0.7);
+        if (!film.paused) requestAnimationFrame(fundir);
       }
+      film.addEventListener('play', function(){ requestAnimationFrame(fundir); });
 
-      film.addEventListener('playing', function(){
-        photo.classList.add('is-live');
-        etiqueta();
-      });
-      film.addEventListener('pause', etiqueta);
-
+      /* Anda siempre que se vea. Solo descansa fuera de pantalla o con la pestaña oculta. */
       var vis = new IntersectionObserver(function(entries){
         entries.forEach(function(entry){
           escena.heroVisto = entry.isIntersecting;
@@ -193,20 +187,10 @@
         if (document.hidden) film.pause();
         else play();
       });
-      if (boton) boton.addEventListener('click', function(){
-        var sumate = document.getElementById('sumate-video');
-        if (film.paused) {
-          escena.heroPausa = false;
-          escena.sumateActivo = false;
-          if (sumate && !sumate.paused) sumate.pause();
-          load();
-          var p = film.play();
-          if (p && p.catch) p.catch(function(){});
-        } else {
-          escena.heroPausa = true;
-          film.pause();
-        }
-        etiqueta();
+      /* Si el teléfono frena el arranque solo (ahorro de batería), parte con el primer toque. */
+      film.addEventListener('pause', function(){ setTimeout(play, 250); });
+      ['touchstart', 'click', 'keydown'].forEach(function(tipo){
+        document.addEventListener(tipo, play, {passive:true});
       });
     })();
 
@@ -360,23 +344,13 @@
       }
       function reproducir(){
         cargar();
-        escena.sumateActivo = true;
-        var hero = document.querySelector('.hero-film');
-        if (hero) hero.pause();
         var p = video.play();
         if (p && p.catch) p.catch(function(){
           cine.classList.remove('is-playing');
-          escena.sumateActivo = false;
         });
       }
       function pausarPorSalir(){
         if (!video.paused) video.pause();
-        escena.sumateActivo = false;
-        var hero = document.querySelector('.hero-film');
-        if (hero && escena.heroVisto && !escena.heroPausa && !document.hidden) {
-          var sigue = hero.play();
-          if (sigue && sigue.catch) sigue.catch(function(){});
-        }
       }
       function sync(){
         var anda = !video.paused && !video.ended;
@@ -397,12 +371,10 @@
       video.addEventListener('play', sync);
       video.addEventListener('pause', function(){
         if (video.ended) pausaManual = true;
-        escena.sumateActivo = !video.paused && !video.ended;
         sync();
       });
       video.addEventListener('ended', function(){
         pausaManual = true;
-        escena.sumateActivo = false;
         sync();
         pintarTiempo();
       });
@@ -457,7 +429,6 @@
       document.addEventListener('visibilitychange', function(){
         if (document.hidden) {
           if (!video.paused) video.pause();
-          escena.sumateActivo = false;
         } else if (puedeSeguir() && !reduceMotion) {
           reproducir();
         }
@@ -902,7 +873,7 @@
     window.BQD.montarRegalos();
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=31');
+      navigator.serviceWorker.register('./sw.js?v=39');
     }
 
     var seccion = document.getElementById('instalar');
@@ -910,47 +881,197 @@
     var barra = document.getElementById('aviso-instalar');
     var aviso = null;
     var clave = 'bqd-instalar';
+    var ua = navigator.userAgent || '';
+    var ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var safari = ios && !/CriOS|FxiOS|EdgiOS|OPiOS|Instagram|FBAN|FBAV/.test(ua) && /Safari/.test(ua);
+    var reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    if (standalone) {
-      if (seccion) seccion.hidden = true;
-      return;
+    function guardado(){
+      try { return localStorage.getItem(clave) || ''; } catch (err) { return ''; }
     }
-
-    function cerrarBarra(){
+    function recordarNo(){
       try { localStorage.setItem(clave, 'no'); } catch (err) {}
+    }
+    function ocultarBarra(){
       if (barra) barra.hidden = true;
       document.body.classList.remove('has-aviso');
     }
+    var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (standalone) {
+      if (seccion) seccion.hidden = true;
+      ocultarBarra();
+      return;
+    }
+
     function mostrarBarra(){
-      var guardado = '';
-      try { guardado = localStorage.getItem(clave) || ''; } catch (err) {}
-      if (guardado === 'no') return;
-      if (barra) barra.hidden = false;
+      if (guardado() === 'no' || !aviso || !barra) return;
+      barra.hidden = false;
       document.body.classList.add('has-aviso');
     }
     function instalar(){
       if (aviso) {
-        aviso.prompt();
-        aviso.userChoice.finally(function(){ aviso = null; if (barra) barra.hidden = true; document.body.classList.remove('has-aviso'); });
+        var pendiente = aviso;
+        aviso = null;
+        ocultarBarra();
+        pendiente.prompt();
+        pendiente.userChoice.then(function(resultado){
+          if (!resultado || resultado.outcome !== 'accepted') recordarNo();
+        }).catch(function(){
+          window.location.href = './instalar.html';
+        });
+        return;
+      }
+      if (ios) {
+        abrirGuia(true);
         return;
       }
       window.location.href = './instalar.html';
     }
 
+    var esperaIos = null;
     window.addEventListener('beforeinstallprompt', function(e){
       e.preventDefault();
       aviso = e;
+      if (esperaIos) { clearTimeout(esperaIos); esperaIos = null; }
+      cerrarGuia(false);
+      mostrarBarra();
     });
     window.addEventListener('appinstalled', function(){
       aviso = null;
-      if (barra) barra.hidden = true;
+      recordarNo();
+      ocultarBarra();
       if (seccion) seccion.hidden = true;
+      cerrarGuia(false);
     });
 
     if (boton) boton.addEventListener('click', instalar);
     var si = document.getElementById('aviso-si');
     var no = document.getElementById('aviso-no');
     if (si) si.addEventListener('click', instalar);
-    if (no) no.addEventListener('click', cerrarBarra);
+    if (no) no.addEventListener('click', function(){
+      recordarNo();
+      ocultarBarra();
+    });
+
+    var guia = null;
+    var paso = 0;
+    var timer = null;
+    var pasos = [];
+
+    function armarPasos(){
+      var lista = [];
+      if (!safari) {
+        lista.push({
+          titulo: 'Primero, Safari',
+          texto: 'Desde este navegador no se puede dejar en el inicio. Tocá Compartir y elegí Safari.',
+          clase: 'is-safari'
+        });
+      }
+      lista.push({
+        titulo: 'Compartir',
+        texto: 'Abajo, en Safari, tocá el cuadradito con la flecha hacia arriba.',
+        clase: 'is-compartir'
+      });
+      lista.push({
+        titulo: 'Agregar a inicio',
+        texto: 'En la lista, elegí Agregar a inicio. Si no la ves, deslizá un poco.',
+        clase: 'is-lista'
+      });
+      lista.push({
+        titulo: 'Listo',
+        texto: 'Confirmá con Agregar. Queda en la pantalla de inicio y se abre como app.',
+        clase: 'is-casa'
+      });
+      return lista;
+    }
+
+    function pintarPaso(){
+      if (!guia) return;
+      var actual = pasos[paso];
+      guia.querySelector('#inst-ios-titulo').textContent = actual.titulo;
+      guia.querySelector('#inst-ios-texto').textContent = actual.texto;
+      guia.querySelector('.inst-tel').className = 'inst-tel ' + actual.clase;
+      var puntos = guia.querySelectorAll('.inst-punto');
+      for (var i = 0; i < puntos.length; i++) {
+        puntos[i].setAttribute('aria-current', i === paso ? 'step' : 'false');
+      }
+      var siguiente = guia.querySelector('#inst-ios-siguiente');
+      siguiente.textContent = paso === pasos.length - 1 ? 'Entendido' : 'Siguiente';
+    }
+    function reloj(){
+      if (timer) clearInterval(timer);
+      timer = null;
+      if (reducido || paso >= pasos.length - 1) return;
+      timer = setInterval(function(){
+        if (paso >= pasos.length - 1) { clearInterval(timer); timer = null; return; }
+        irA(paso + 1);
+      }, 3400);
+    }
+    function irA(n){
+      paso = (n + pasos.length) % pasos.length;
+      pintarPaso();
+      reloj();
+    }
+    function cerrarGuia(recordar){
+      if (timer) { clearInterval(timer); timer = null; }
+      if (recordar) recordarNo();
+      if (guia) guia.hidden = true;
+    }
+    function abrirGuia(forzado){
+      if (!ios || standalone) return;
+      if (!forzado && guardado() === 'no') return;
+      if (!guia) guia = crearGuia();
+      pasos = armarPasos();
+      paso = 0;
+      var puntos = guia.querySelector('.inst-puntos');
+      puntos.innerHTML = '';
+      pasos.forEach(function(_, i){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'inst-punto';
+        b.setAttribute('aria-label', 'Paso ' + (i + 1));
+        b.addEventListener('click', function(){ irA(i); });
+        puntos.appendChild(b);
+      });
+      pintarPaso();
+      guia.hidden = false;
+      reloj();
+    }
+    function crearGuia(){
+      var caja = document.createElement('aside');
+      caja.className = 'inst-ios';
+      caja.id = 'inst-ios';
+      caja.hidden = true;
+      caja.setAttribute('aria-labelledby', 'inst-ios-titulo');
+      caja.innerHTML = [
+        '<div class="inst-ios-caja">',
+        '<div class="inst-ios-copy">',
+        '<p class="folio"><span>En el iPhone</span></p>',
+        '<h2 id="inst-ios-titulo">Compartir</h2>',
+        '<p id="inst-ios-texto"></p>',
+        '<div class="inst-puntos"></div>',
+        '<div class="inst-ios-acciones">',
+        '<button type="button" class="btn" id="inst-ios-siguiente">Siguiente</button>',
+        '<button type="button" class="aviso-no" id="inst-ios-no">Ahora no</button>',
+        '</div></div>',
+        '<div class="inst-tel is-compartir" aria-hidden="true">',
+        '<div class="inst-pantalla">',
+        '<div class="inst-safari"><span></span><i></i></div>',
+        '<div class="inst-share"><b></b></div>',
+        '<div class="inst-lista"><span>Copiar</span><strong>Agregar a inicio</strong><span>Buscar</span></div>',
+        '<div class="inst-casa"><em>B</em><small>Belleza</small></div>',
+        '</div></div></div>'
+      ].join('');
+      document.body.appendChild(caja);
+      caja.querySelector('#inst-ios-siguiente').addEventListener('click', function(){
+        if (paso >= pasos.length - 1) cerrarGuia(true);
+        else irA(paso + 1);
+      });
+      caja.querySelector('#inst-ios-no').addEventListener('click', function(){ cerrarGuia(true); });
+      return caja;
+    }
+
+    if (ios && guardado() !== 'no') {
+      esperaIos = window.setTimeout(function(){ abrirGuia(false); }, reducido ? 400 : 1600);
+    }
   })();

@@ -147,7 +147,6 @@ body{background:var(--fondo)}
     linear-gradient(180deg,rgba(40,20,8,.34),transparent 24%),
     radial-gradient(ellipse at 50% 46%,transparent 56%,rgba(88,38,18,.34) 100%);
 }
-.hero-pausa{z-index:4}
 
 /* ---------- Experiencias ---------- */
 
@@ -520,7 +519,6 @@ a.uni .text-link::after{color:var(--oro)}
   .hero .btn:hover{background:var(--marfil);border-color:var(--marfil);color:#33141C}
   .hero .btn-sec{background:rgba(40,8,18,.6);border-color:var(--oro-claro);color:var(--marfil)}
   .hero .btn-sec:hover{background:var(--marfil);border-color:var(--marfil);color:#33141C}
-  .hero-pausa{top:auto;bottom:1.75rem;right:auto;left:auto;margin:0;inset-inline-end:14.5rem}
 
   .experiencias{width:auto;padding-inline:max(var(--pad),calc((100% - var(--ancho)) / 2 + var(--pad)));column-gap:2rem;padding-bottom:4rem}
   .exp-head{padding-top:5rem}

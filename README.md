@@ -81,7 +81,7 @@ WhatsApp de todos los botones: `+598 99 365 404`. El mensaje ya dice qué quiere
 | `asistente.js` | El chat. Habla con el servidor, no con OpenAI directo. |
 | `motor.js` | La guía vieja, por palabras. El chat ya no la usa. No volver a presentarla como el modelo. |
 | `iconos.js` | Los trazos que ya están. No sumar un set nuevo. |
-| `sw.js` | Cache `bqd-aire-v37`. Si cambia el comportamiento offline, subir el número. |
+| `sw.js` | Cache `bqd-aire-v39`. Si cambia el comportamiento offline, subir el número. |
 | `img/` | Fotos y videos propios. |
 | `img/ofertas/` | Los 33 afiches. Velvet Scent no está. Al cambiar de mes, se cambia la foto y el nombre. |
 | `ritual/` | Copia congelada del 18 nov, para el link. No se edita. |
