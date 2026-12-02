@@ -1393,3 +1393,25 @@
   @media (prefers-reduced-motion:reduce){
     .asistente-panel,.asistente-msg,.asistente-mic.is-on{animation:none}
   }
+
+  /* Ofertas del mes dentro de cada categoría de Skincare.
+     Cada afiche conserva su formato (horizontal, cuadrado o vertical). Las
+     imágenes de una misma fila comparten la altura: el ancho de cada una
+     sigue su proporción. */
+  .galeria{width:min(100%, 76rem);margin-inline:auto;padding:0 var(--pad) 3rem;min-width:0}
+  .galeria .folio{margin:0 0 1.1rem}
+  .galeria-fila{--h:11rem;display:flex;flex-wrap:wrap;gap:1.4rem 1rem;min-width:0}
+  .galeria-fila::after{content:"";flex:999 1 0}
+  .galeria-item{
+    margin:0;min-width:0;
+    flex:calc(var(--ar) * 100) 1 calc(var(--ar) * var(--h));
+    display:flex;flex-direction:column;gap:.6rem;
+  }
+  .galeria-item img{display:block;width:100%;height:auto;background:var(--rosa-palido)}
+  .galeria-item figcaption{
+    font-family:var(--serif);font-size:1.05rem;line-height:1.25;color:var(--fuerte);
+  }
+  @media (min-width:900px){
+    .galeria-fila{--h:14rem}
+    .casa .galeria{width:100%;margin-inline:0}
+  }

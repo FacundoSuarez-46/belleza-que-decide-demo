@@ -9,7 +9,6 @@ window.CAMPANA = {
 };
 
 window.OFERTAS = [
-  { id: "velvet-scent", grupo: "Fragancias", kicker: "Fragancia", nombre: "Velvet Scent", img: "./img/ofertas/velvet-scent.jpg?v=4", home: true },
   { id: "dream-fearlessly", grupo: "Fragancias", kicker: "Fragancia", nombre: "Dream Fearlessly", img: "./img/ofertas/dream-fearlessly.jpg?v=4" },
   { id: "love-fearlessly", grupo: "Fragancias", kicker: "Fragancia", nombre: "Love Fearlessly", img: "./img/ofertas/love-fearlessly.jpg?v=4" },
   { id: "joy-emotion", grupo: "Fragancias", kicker: "Fragancia", nombre: "Joy Emotion Scent", img: "./img/ofertas/joy-emotion.jpg?v=4" },
