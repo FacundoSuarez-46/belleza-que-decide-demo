@@ -39,7 +39,7 @@ Tres puertas. La que se edita es Aire, en la raíz. `ritual/` no se toca.
 
 **Inicio** (`index.html`). Video de la oficina y «Mujeres que deciden.» Facial de una persona, 45 minutos, gratis, en la oficina. Con amigas, de 2 a 6, de una hora a una hora y media, oficina o casa, sin obligación de compra. Anfitriona, con regalo de bienvenida y un beneficio según lo vendido, sin porcentaje. Guía de belleza. Cuatro categorías. Favoritos del mes. Preguntas. Sumate.
 
-**Skincare** (`tocador.html`). El archivo no se renombra: Silvia pidió la palabra Skincare para la puerta. La vitrina tiene 17 afiches. Piel, Maquillaje y Manos y cuerpo tienen además 16 afiches en su categoría. Fragancias no sumó. El precio queda dentro del afiche. La ficha de la vitrina abre con `?pieza=`.
+**Skincare** (`tocador.html`). El archivo no se renombra: Silvia pidió la palabra Skincare para la puerta. El carrusel de Favoritos y la vitrina muestran las 33 piezas, sin Velvet Scent. Piel, Maquillaje y Manos y cuerpo siguen teniendo sus 16 afiches en la categoría. El precio queda dentro del afiche. La ficha abre con `?pieza=`.
 
 **Novedades** (`novedades.html`). El Look de octubre, primavera 2026. Sigue vigente hasta que ella mande otro. No se inventa una nota.
 
@@ -62,7 +62,7 @@ WhatsApp de todos los botones: `+598 99 365 404`. El mensaje ya dice qué quiere
 
 ## Qué queda abierto
 
-- Las descripciones de las 17 piezas de la vitrina. Cuando haya texto, va en `ofertas.js` (`sirve`, `lineas`, `texto`). No inventar ingredientes ni beneficios. Los 16 afiches de las categorías todavía no están en `ofertas.js`, así que la guía no los recomienda.
+- Las descripciones de las 33 piezas. Cuando haya texto, va en `ofertas.js` (`sirve`, `lineas`, `texto`). No inventar ingredientes ni beneficios. Velvet Scent sigue afuera.
 - Una foto de una sola persona en el facial. Hoy es la mesa de la rutina, `img/piel-mesa.jpg`.
 - El Look nuevo, cuando Silvia lo mande.
 - Navidad. El tema está en `ofertas.js` (`CAMPANA.navidad`) y `CAMPANA.activa` sigue en `habitual`. No se prende solo porque sea diciembre.
@@ -77,13 +77,13 @@ WhatsApp de todos los botones: `+598 99 365 404`. El mensaje ya dice qué quiere
 | `index.html`, `tocador.html`, `novedades.html`, `instalar.html` | Las páginas. Instalar es el paso a paso del iPhone. |
 | `estilos.css` | Aire. Marfil, Fraunces y Manrope. |
 | `sitio.js` | Vitrina, ficha, videos, instalar, el recorrido «Ayudame a elegir». |
-| `ofertas.js` | Las 17 piezas de la vitrina y la campaña. `CAMPANA.activa` es `habitual`. |
+| `ofertas.js` | Las 33 piezas del carrusel y la campaña. `CAMPANA.activa` es `habitual`. Velvet Scent no está. |
 | `asistente.js` | El chat. Habla con el servidor, no con OpenAI directo. |
 | `motor.js` | La guía vieja, por palabras. El chat ya no la usa. No volver a presentarla como el modelo. |
 | `iconos.js` | Los trazos que ya están. No sumar un set nuevo. |
-| `sw.js` | Cache `bqd-aire-v34`. Si cambia el comportamiento offline, subir el número. |
+| `sw.js` | Cache `bqd-aire-v35`. Si cambia el comportamiento offline, subir el número. |
 | `img/` | Fotos y videos propios. |
-| `img/ofertas/` | Los 17 afiches de la vitrina y los 16 de las categorías de Skincare. Al cambiar de mes, se cambia la foto y el nombre. |
+| `img/ofertas/` | Los 33 afiches. Velvet Scent no está. Al cambiar de mes, se cambia la foto y el nombre. |
 | `ritual/` | Copia congelada del 18 nov, para el link. No se edita. |
 | `servidor/server.js` | `GET /salud` y `POST /v1/guia`. Lee el catálogo de `ofertas.js`. |
 | `servidor/.env.example` | Modelo, puerto y orígenes. La clave va en `.env`, al lado, y queda fuera de Git. |
