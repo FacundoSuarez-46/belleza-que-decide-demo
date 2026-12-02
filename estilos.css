@@ -638,9 +638,18 @@
     transition:background-size .35s ease;
   }
   .v-card img{transition:transform .45s var(--ease)}
+  .v-card .v-fondo{
+    inset:-16%;
+    width:auto;
+    height:auto;
+    object-fit:cover;
+    filter:blur(28px);
+    transform:none;
+    pointer-events:none;
+  }
   @media (hover:hover){
-    .v-card:hover img,
-    .v-card:focus-visible img{transform:scale(1.03)}
+    .v-card:hover img:not(.v-fondo),
+    .v-card:focus-visible img:not(.v-fondo){transform:scale(1.03)}
     .v-card:hover figure::after,
     .v-card:focus-visible figure::after{opacity:1}
     .v-card:hover .v-nombre,

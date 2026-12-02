@@ -51,9 +51,15 @@
         if (item.lineas) nodo.setAttribute('data-lineas', item.lineas);
         if (item.texto) nodo.setAttribute('data-texto', item.texto);
         var figura = document.createElement('figure');
+        var fondo = document.createElement('img');
+        fondo.className = 'v-fondo';
+        fondo.src = item.img;
+        fondo.alt = '';
+        fondo.setAttribute('aria-hidden', 'true');
         var img = document.createElement('img');
         img.src = item.img;
         img.alt = item.nombre;
+        figura.appendChild(fondo);
         figura.appendChild(img);
         var nombre = document.createElement('span');
         nombre.className = 'v-nombre';
